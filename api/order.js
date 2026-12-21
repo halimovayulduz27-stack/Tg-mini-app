@@ -4,7 +4,26 @@ const P = {1:['Oq futbolka',89000],2:['Klassik shim',249000],3:['Kapyushonli xud
 const cut = v => String(v || '').trim().slice(0, 200);
 
 module.exports = async (req, res) => {
-  const { BOT_TOKEN, CHAT_ID } = process.env;
+  const BOT_TOKEN = (process.env.BOT_TOKEN || '').trim();
+  const CHAT_ID = (process.env.CHAT_ID || '').trim();
+  const tg = (method, body) => fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  }).then(r => r.json()).catch(() => ({ ok: false }));
+
+  // Tekshiruv sahifasi (maxfiy qiymatlar ko'rsatilmaydi)
+  if (req.method === 'GET') {
+    const me = BOT_TOKEN ? await tg('getMe') : {};
+    const chat = me.ok && CHAT_ID ? await tg('getChat', { chat_id: CHAT_ID }) : {};
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    return res.status(200).send([
+      `BOT_TOKEN: ${BOT_TOKEN ? 'bor' : 'YOQ'}`,
+      `CHAT_ID: ${CHAT_ID ? 'bor' : 'YOQ'}`,
+      `Token: ${me.ok ? 'togri, bot @' + me.result.username : 'XATO'}`,
+      `Chat: ${chat.ok ? 'togri' : 'XATO'}`
+    ].join('\n'));
+  }
   if (req.method !== 'POST') return res.status(405).end();
   if (!BOT_TOKEN || !CHAT_ID) return res.status(500).json({ error: 'env' });
   const b = req.body || {};
@@ -38,10 +57,6 @@ module.exports = async (req, res) => {
     user.username ? `Telegram: @${user.username}` : ''
   ].join('\n');
 
-  const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: CHAT_ID, text })
-  });
+  const r = await tg('sendMessage', { chat_id: CHAT_ID, text });
   res.status(r.ok ? 200 : 502).json({ ok: r.ok });
 };
