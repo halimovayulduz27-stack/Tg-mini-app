@@ -2,10 +2,12 @@ const crypto = require('crypto');
 // Narxlar index.html bilan bir xil bo'lishi kerak
 const P = {1:['Oq futbolka',89000],2:['Klassik shim',249000],3:['Kapyushonli xudi',279000],4:['Yozgi ko‘ylak',319000],5:['Keng jinsi',289000],6:['Oversayz futbolka',119000],7:['Bolalar xudisi',159000],8:['Bayram ko‘ylagi',199000]};
 const cut = v => String(v || '').trim().slice(0, 200);
+// O'zgaruvchi nomidagi katta-kichik harf farqlanmaydi
+const env = name => String(Object.entries(process.env).find(([k]) => k.trim().toUpperCase() === name)?.[1] || '').trim();
 
 module.exports = async (req, res) => {
-  const BOT_TOKEN = (process.env.BOT_TOKEN || '').trim();
-  const CHAT_ID = (process.env.CHAT_ID || '').trim();
+  const BOT_TOKEN = env('BOT_TOKEN');
+  const CHAT_ID = env('CHAT_ID');
   const tg = (method, body) => fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
